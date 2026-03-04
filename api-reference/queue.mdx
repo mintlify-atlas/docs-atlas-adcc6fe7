@@ -1,0 +1,411 @@
+---
+title: "Queue"
+description: "Complete API reference for Semola's Queue module"
+---
+
+# Queue
+
+A Redis-backed job queue with automatic retry logic, exponential backoff, and concurrent processing.
+
+## Import
+
+```typescript
+import { Queue } from "semola/queue";
+```
+
+## Class: Queue
+
+### Constructor
+
+```typescript
+new Queue<T>(options: QueueOptions<T>)
+```
+
+<ParamField path="options" type="QueueOptions<T>" required>
+  Queue configuration options
+  
+  <ParamField path="options.name" type="string" required>
+    Queue name used for Redis keys
+  </ParamField>
+  
+  <ParamField path="options.redis" type="Bun.RedisClient" required>
+    Bun Redis client instance
+  </ParamField>
+  
+  <ParamField path="options.handler" type="(data: T, signal?: AbortSignal) => void | Promise<void>" required>
+    Function to process each job. Receives job data and optional abort signal for timeout handling.
+  </ParamField>
+  
+  <ParamField path="options.retries" type="number" optional default="3">
+    Number of retry attempts for failed jobs
+  </ParamField>
+  
+  <ParamField path="options.timeout" type="number" optional default="30000">
+    Job timeout in milliseconds (default: 30 seconds)
+  </ParamField>
+  
+  <ParamField path="options.concurrency" type="number" optional default="1">
+    Number of parallel workers processing jobs
+  </ParamField>
+  
+  <ParamField path="options.pollInterval" type="number" optional default="100">
+    Polling interval in milliseconds between queue checks
+  </ParamField>
+  
+  <ParamField path="options.onSuccess" type="(job: Job<T>) => void | Promise<void>" optional>
+    Callback called when a job completes successfully
+  </ParamField>
+  
+  <ParamField path="options.onRetry" type="(context: RetryContext<T>) => void | Promise<void>" optional>
+    Callback called when a job is retried after failure
+  </ParamField>
+  
+  <ParamField path="options.onError" type="(context: ErrorContext<T>) => void | Promise<void>" optional>
+    Callback called when a job fails permanently after all retries
+  </ParamField>
+  
+  <ParamField path="options.onParseError" type="(context: ParseErrorContext) => void | Promise<void>" optional>
+    Callback called when a job payload cannot be parsed (moved to dead-letter queue)
+  </ParamField>
+</ParamField>
+
+**Example:**
+
+```typescript
+const queue = new Queue({
+  name: "my-queue",
+  redis: new Bun.RedisClient("redis://localhost:6379"),
+  handler: async (data) => {
+    console.log(`Processing: ${data.message}`);
+  },
+  retries: 3,
+  timeout: 60000,
+  concurrency: 5,
+});
+```
+
+### Methods
+
+#### enqueue
+
+Adds a job to the queue.
+
+```typescript
+enqueue(data: T): Promise<[Error, null] | [null, string]>
+```
+
+<ParamField path="data" type="T" required>
+  Job data to enqueue
+</ParamField>
+
+<ResponseField name="result" type="[null, string] | [Error, null]">
+  Result tuple containing either:
+  - `[null, jobId]` - Success with generated job ID
+  - `[error, null]` - Error with type `"QueueError"`
+</ResponseField>
+
+**Example:**
+
+```typescript
+const [error, jobId] = await queue.enqueue({ message: "Hello!" });
+
+if (error) {
+  console.error("Failed to enqueue:", error.message);
+} else {
+  console.log("Job enqueued:", jobId);
+}
+```
+
+#### stop
+
+Gracefully stops the queue, waiting for active jobs to complete.
+
+```typescript
+stop(): Promise<void>
+```
+
+**Example:**
+
+```typescript
+// Graceful shutdown
+process.on("SIGTERM", async () => {
+  await queue.stop();
+  process.exit(0);
+});
+```
+
+## Type Definitions
+
+### Job
+
+```typescript
+type Job<T> = {
+  id: string;
+  data: T;
+  attempts: number;
+  maxRetries: number;
+  createdAt: number;
+};
+```
+
+<ResponseField name="id" type="string">
+  Unique job identifier (UUID)
+</ResponseField>
+
+<ResponseField name="data" type="T">
+  Job payload
+</ResponseField>
+
+<ResponseField name="attempts" type="number">
+  Number of processing attempts made
+</ResponseField>
+
+<ResponseField name="maxRetries" type="number">
+  Maximum number of retry attempts allowed
+</ResponseField>
+
+<ResponseField name="createdAt" type="number">
+  Timestamp when job was created (milliseconds)
+</ResponseField>
+
+### RetryContext
+
+```typescript
+type RetryContext<T> = {
+  job: Job<T>;
+  error: string;
+  nextRetryDelayMs: number;
+  retriesRemaining: number;
+  backoffMultiplier: number;
+};
+```
+
+<ResponseField name="job" type="Job<T>">
+  The job being retried
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message from the failed attempt
+</ResponseField>
+
+<ResponseField name="nextRetryDelayMs" type="number">
+  Delay in milliseconds before next retry (exponential backoff)
+</ResponseField>
+
+<ResponseField name="retriesRemaining" type="number">
+  Number of retry attempts remaining
+</ResponseField>
+
+<ResponseField name="backoffMultiplier" type="number">
+  Multiplier used for exponential backoff (typically 2)
+</ResponseField>
+
+### ErrorContext
+
+```typescript
+type ErrorContext<T> = {
+  job: Job<T>;
+  lastError: string;
+  totalDurationMs: number;
+  totalAttempts: number;
+  errorHistory: Array<{
+    attempt: number;
+    error: string;
+    timestamp: number;
+  }>;
+};
+```
+
+<ResponseField name="job" type="Job<T>">
+  The job that failed permanently
+</ResponseField>
+
+<ResponseField name="lastError" type="string">
+  Most recent error message
+</ResponseField>
+
+<ResponseField name="totalDurationMs" type="number">
+  Total time from job creation to final failure
+</ResponseField>
+
+<ResponseField name="totalAttempts" type="number">
+  Total number of attempts made
+</ResponseField>
+
+<ResponseField name="errorHistory" type="Array<{ attempt: number; error: string; timestamp: number }>">
+  Complete history of all errors encountered
+</ResponseField>
+
+### ParseErrorContext
+
+```typescript
+type ParseErrorContext = {
+  rawJobData: string;
+  parseError: string;
+  timestamp: number;
+};
+```
+
+<ResponseField name="rawJobData" type="string">
+  Raw job data that failed to parse
+</ResponseField>
+
+<ResponseField name="parseError" type="string">
+  Parse error message
+</ResponseField>
+
+<ResponseField name="timestamp" type="number">
+  When the parse error occurred
+</ResponseField>
+
+## Usage Examples
+
+### Basic Queue
+
+```typescript
+import { Queue } from "semola/queue";
+
+const queue = new Queue({
+  name: "my-queue",
+  redis: new Bun.RedisClient("redis://localhost:6379"),
+  handler: async (data) => {
+    console.log(`Processing: ${data.message}`);
+  },
+});
+
+// Add a job
+const [error, jobId] = await queue.enqueue({ message: "Hello!" });
+
+// Graceful shutdown
+await queue.stop();
+```
+
+### Email Queue with Error Handling
+
+```typescript
+import { Queue } from "semola/queue";
+
+type EmailJob = {
+  to: string;
+  subject: string;
+  body: string;
+};
+
+const emailQueue = new Queue<EmailJob>({
+  name: "emails",
+  redis: new Bun.RedisClient("redis://localhost:6379"),
+  handler: async (data) => {
+    await sendEmail(data.to, data.subject, data.body);
+  },
+  onSuccess: (job) => {
+    console.log(`✓ Email sent: ${job.id}`);
+  },
+  onRetry: (context) => {
+    console.log(
+      `⟳ Retrying ${context.job.id} in ${context.nextRetryDelayMs}ms ` +
+      `(${context.retriesRemaining} retries remaining)`
+    );
+  },
+  onError: (context) => {
+    console.error(
+      `✗ Email failed: ${context.job.id} after ${context.totalAttempts} attempts`
+    );
+    notifyFailure(context.job.data, context.lastError);
+  },
+  retries: 5,
+  timeout: 30000,
+});
+
+await emailQueue.enqueue({
+  to: "user@example.com",
+  subject: "Welcome!",
+  body: "Thanks for signing up.",
+});
+```
+
+### File Processing with Concurrency
+
+```typescript
+import { Queue } from "semola/queue";
+
+type ImportJob = {
+  fileId: string;
+  url: string;
+};
+
+const importQueue = new Queue<ImportJob>({
+  name: "imports",
+  redis: new Bun.RedisClient("redis://localhost:6379"),
+  handler: async (data, signal) => {
+    // Check abort signal for timeout
+    if (signal?.aborted) {
+      throw new Error("Job aborted");
+    }
+    
+    const file = await downloadFile(data.url);
+    await importFileData(data.fileId, file);
+  },
+  onError: (context) => {
+    logger.error(`Import failed: ${context.job.data.fileId}`, {
+      errorHistory: context.errorHistory,
+    });
+  },
+  retries: 2,
+  timeout: 120000, // 2 minutes
+  concurrency: 3, // Process 3 files in parallel
+});
+```
+
+### Task Queue with Full Callbacks
+
+```typescript
+import { Queue } from "semola/queue";
+
+type TaskJob = {
+  taskId: string;
+  userId: string;
+  action: string;
+};
+
+const taskQueue = new Queue<TaskJob>({
+  name: "tasks",
+  redis: new Bun.RedisClient("redis://localhost:6379"),
+  handler: async (data) => {
+    await processTask(data.taskId, data.userId);
+  },
+  onSuccess: (job) => {
+    console.log(`✓ Task completed: ${job.id}`);
+  },
+  onRetry: (context) => {
+    console.log(
+      `⟳ Retrying ${context.job.id} in ${context.nextRetryDelayMs}ms ` +
+      `(${context.retriesRemaining} left)`
+    );
+  },
+  onError: (context) => {
+    console.error(
+      `✗ Task failed: ${context.job.id} after ${context.totalAttempts} attempts`
+    );
+    notifyFailure(context.job.data, context.lastError);
+  },
+  onParseError: (context) => {
+    console.error("Failed to parse job:", {
+      rawData: context.rawJobData,
+      error: context.parseError,
+    });
+  },
+  retries: 3,
+  timeout: 60000,
+  concurrency: 5,
+});
+```
+
+## Features
+
+- **Automatic retries** with exponential backoff (1s, 2s, 4s, etc., up to 60s max)
+- **Concurrent processing** with configurable worker count
+- **Job timeout** with abort signal support
+- **Error tracking** with complete error history
+- **Dead-letter queue** for unparseable jobs
+- **Graceful shutdown** waits for active jobs to complete
+- **Result pattern** uses `[error, data]` tuples for error handling

@@ -1,0 +1,161 @@
+---
+title: Installation
+description: Install Semola and set up your development environment
+---
+
+Semola is designed for Bun, but works with any package manager. Choose your preferred tool below.
+
+## Install Semola
+
+<CodeGroup>
+```bash bun
+bun add semola
+```
+
+```bash npm
+npm install semola
+```
+
+```bash pnpm
+pnpm add semola
+```
+</CodeGroup>
+
+## Install a validation library
+
+Semola uses the [Standard Schema](https://github.com/standard-schema/standard-schema) specification, which means you can use any compatible validation library.
+
+<Tip>
+We recommend [Zod](https://zod.dev/) for its excellent TypeScript integration and developer experience.
+</Tip>
+
+<CodeGroup>
+```bash bun
+bun add zod
+```
+
+```bash npm
+npm install zod
+```
+
+```bash pnpm
+pnpm add zod
+```
+</CodeGroup>
+
+### Alternative validation libraries
+
+You can also use:
+
+- [Valibot](https://valibot.dev/) - Lightweight and modular
+- [ArkType](https://arktype.io/) - Runtime type validation
+- Any library that implements [Standard Schema](https://github.com/standard-schema/standard-schema)
+
+## Optional dependencies
+
+Some Semola modules require additional setup:
+
+### Redis-dependent modules
+
+The following modules require a Redis client:
+
+- `semola/queue` - Background job processing
+- `semola/pubsub` - Real-time messaging
+- `semola/cache` - Caching with TTL
+
+<Steps>
+  <Step title="Install a Redis client">
+    Bun includes a built-in Redis client. No additional installation needed.
+  </Step>
+
+  <Step title="Set up Redis server">
+    You need a Redis server running. For development:
+
+    <CodeGroup>
+    ```bash Docker
+    docker run -d -p 6379:6379 redis:alpine
+    ```
+
+    ```bash Homebrew (macOS)
+    brew install redis
+    brew services start redis
+    ```
+
+    ```bash apt (Ubuntu/Debian)
+    sudo apt install redis-server
+    sudo systemctl start redis
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Connect to Redis">
+    Create a Redis client in your application:
+
+    ```typescript
+    const redis = Bun.redis({
+      hostname: "localhost",
+      port: 6379,
+    });
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+For production, use a managed Redis service like [Upstash](https://upstash.com/), [Redis Cloud](https://redis.com/), or [AWS ElastiCache](https://aws.amazon.com/elasticache/).
+</Warning>
+
+## Verify installation
+
+Create a simple test file to verify everything is working:
+
+```typescript test.ts
+import { Api } from "semola/api";
+import { z } from "zod";
+
+const api = new Api();
+
+api.defineRoute({
+  path: "/health",
+  method: "GET",
+  response: {
+    200: z.object({ status: z.string() }),
+  },
+  handler: async (ctx) => {
+    return ctx.json(200, { status: "ok" });
+  },
+});
+
+api.serve(3000, () => {
+  console.log("Server running on http://localhost:3000");
+});
+```
+
+Run the file:
+
+```bash
+bun test.ts
+```
+
+Visit [http://localhost:3000/health](http://localhost:3000/health) to see your API in action.
+
+## TypeScript configuration
+
+Semola requires TypeScript 5.0 or higher. Your `tsconfig.json` should include:
+
+```json tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "types": ["bun-types"]
+  }
+}
+```
+
+## Next steps
+
+<Card title="Quickstart" icon="rocket" href="/quickstart">
+  Build your first API in under 5 minutes
+</Card>

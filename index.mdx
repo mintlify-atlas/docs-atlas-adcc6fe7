@@ -1,97 +1,263 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: Semola Documentation
+mode: custom
 ---
 
-## Setting up
+<div className="relative overflow-hidden bg-gradient-to-br from-[#cb0404] via-[#e37b84] to-[#cb0404] dark:from-[#0f1117] dark:via-[#1a1d27] dark:to-[#0f1117] py-20">
+  <div className="absolute inset-0 bg-black/20 dark:bg-black/40"></div>
+  <div className="relative max-w-7xl mx-auto px-6 lg:px-8">
+    <div className="lg:grid lg:grid-cols-12 lg:gap-8">
+      <div className="lg:col-span-7">
+        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6">
+          Zero-dependency TypeScript utilities for Bun
+        </h1>
+        <p className="text-lg sm:text-xl text-white/90 max-w-2xl mb-8">
+          Build production-ready Bun applications with type-safe APIs, Redis queues, pub/sub, i18n, caching, and authorization. All with zero dependencies.
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <a
+            href="/quickstart"
+            className="inline-flex items-center px-6 py-3 rounded-full bg-white text-[#cb0404] font-semibold hover:bg-gray-100 transition-colors"
+          >
+            Get Started
+            <svg className="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+          </a>
+          <a
+            href="/api-reference/api"
+            className="inline-flex items-center px-6 py-3 rounded-full border-2 border-white/30 bg-white/10 text-white font-semibold hover:bg-white/20 hover:border-white/50 transition-colors"
+          >
+            Explore API Reference
+          </a>
+        </div>
+      </div>
+      <div className="hidden lg:block lg:col-span-5">
+        <div className="relative h-full flex items-center justify-center">
+          <div className="w-full max-w-md p-6 rounded-2xl bg-white/10 dark:bg-[#1a1d27]/50 backdrop-blur-sm border border-white/20 dark:border-[#27272a]">
+            <div className="text-sm font-mono text-white/90">
+              <div className="mb-2 text-white/60">// Install</div>
+              <div className="mb-4 text-white">$ bun add semola</div>
+              <div className="mb-2 text-white/60">// Import</div>
+              <div className="text-white">import &#123; Api &#125; from "semola/api"</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-Get your documentation site up and running in minutes.
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-4">
+    Quick Start
+  </h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">
+    Get up and running with Semola in just a few steps.
+  </p>
+  
+  <Steps>
+    <Step title="Install Semola">
+      Install the package using your preferred package manager:
+      
+      ```bash
+      bun add semola
+      ```
+      
+      Semola requires Bun 1.1+ as the runtime environment.
+    </Step>
+    
+    <Step title="Import a module">
+      Import only the modules you need. Semola uses tree-shakeable exports:
+      
+      ```typescript
+      import { Api } from "semola/api";
+      import { Queue } from "semola/queue";
+      import { Cache } from "semola/cache";
+      ```
+      
+      Each module is self-contained with zero external dependencies.
+    </Step>
+    
+    <Step title="Build your first API">
+      Create a type-safe REST API with automatic validation:
+      
+      ```typescript
+      import { Api } from "semola/api";
+      import { z } from "zod";
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+      const api = new Api();
 
-## Make it yours
+      api.defineRoute({
+        path: "/hello/:name",
+        method: "GET",
+        request: {
+          params: z.object({ name: z.string() }),
+        },
+        response: {
+          200: z.object({ message: z.string() }),
+        },
+        handler: async (ctx) => {
+          return ctx.json(200, { 
+            message: `Hello, ${ctx.params.name}!` 
+          });
+        },
+      });
 
-Design a docs site that looks great and empowers your users.
+      api.serve(3000);
+      ```
+    </Step>
+  </Steps>
+</div>
 
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
-  </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
-  </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
-  </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-4">
+    Explore by Module
+  </h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">
+    Semola provides modular utilities for common development needs. Import only what you use.
+  </p>
+  
+  <CardGroup cols={3}>
+    <Card title="API Framework" icon="server" href="/api-reference/api">
+      Type-safe REST API with OpenAPI spec generation
+    </Card>
+    <Card title="Queue" icon="list-check" href="/api-reference/queue">
+      Redis-backed job queue with retries and concurrency
+    </Card>
+    <Card title="PubSub" icon="tower-broadcast" href="/api-reference/pubsub">
+      Type-safe pub/sub messaging for real-time events
+    </Card>
+    <Card title="Cache" icon="database" href="/api-reference/cache">
+      Redis cache wrapper with TTL support
+    </Card>
+    <Card title="i18n" icon="language" href="/api-reference/i18n">
+      Compile-time validated internationalization
+    </Card>
+    <Card title="Policy" icon="shield-halved" href="/api-reference/policy">
+      Policy-based authorization with conditions
+    </Card>
+    <Card title="Errors" icon="triangle-exclamation" href="/api-reference/errors">
+      Result-based error handling without try-catch
+    </Card>
+    <Card title="Middleware" icon="layer-group" href="/api-reference/middlewares">
+      Request/response middleware system
+    </Card>
+    <Card title="OpenAPI" icon="book-open" href="/api-reference/openapi">
+      Automatic OpenAPI 3.1.0 spec generation
+    </Card>
+  </CardGroup>
+</div>
 
-## Create beautiful pages
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-4">
+    Why Semola?
+  </h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">
+    Built specifically for Bun with performance and developer experience in mind.
+  </p>
+  
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="p-6 rounded-2xl border border-gray-200 dark:border-[#27272a] bg-gray-50 dark:bg-[#1a1d27] hover:border-[#cb0404] dark:hover:border-[#cb0404] transition-colors">
+      <div className="text-[#cb0404] mb-3">
+        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+      </div>
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+        Zero Dependencies
+      </h3>
+      <p className="text-sm text-gray-600 dark:text-gray-400">
+        No external dependencies means faster installs, smaller bundles, and fewer security vulnerabilities. Your node_modules stays lean.
+      </p>
+    </div>
+    
+    <div className="p-6 rounded-2xl border border-gray-200 dark:border-[#27272a] bg-gray-50 dark:bg-[#1a1d27] hover:border-[#cb0404] dark:hover:border-[#cb0404] transition-colors">
+      <div className="text-[#cb0404] mb-3">
+        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+        </svg>
+      </div>
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+        Type Safety That Works
+      </h3>
+      <p className="text-sm text-gray-600 dark:text-gray-400">
+        Full TypeScript inference from request validation to response serialization. Catch errors at compile time, not in production.
+      </p>
+    </div>
+    
+    <div className="p-6 rounded-2xl border border-gray-200 dark:border-[#27272a] bg-gray-50 dark:bg-[#1a1d27] hover:border-[#cb0404] dark:hover:border-[#cb0404] transition-colors">
+      <div className="text-[#cb0404] mb-3">
+        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+        </svg>
+      </div>
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+        Modular by Design
+      </h3>
+      <p className="text-sm text-gray-600 dark:text-gray-400">
+        Tree-shakeable imports mean you only bundle what you use. Import semola/api without pulling in queue or cache code.
+      </p>
+    </div>
+    
+    <div className="p-6 rounded-2xl border border-gray-200 dark:border-[#27272a] bg-gray-50 dark:bg-[#1a1d27] hover:border-[#cb0404] dark:hover:border-[#cb0404] transition-colors">
+      <div className="text-[#cb0404] mb-3">
+        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+        </svg>
+      </div>
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+        Bun-Native Performance
+      </h3>
+      <p className="text-sm text-gray-600 dark:text-gray-400">
+        Built on Bun's native APIs for maximum performance. Consistently ranks among the fastest API frameworks for Bun.
+      </p>
+    </div>
+  </div>
+</div>
 
-Everything you need to create world-class documentation.
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-4">
+    Learn Core Concepts
+  </h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">
+    Understand the principles behind Semola's design.
+  </p>
+  
+  <CardGroup cols={2}>
+    <Card title="Zero Dependencies" icon="feather" href="/concepts/zero-dependencies">
+      Why zero dependencies matter for production apps
+    </Card>
+    <Card title="Type Safety" icon="shield-check" href="/concepts/type-safety">
+      How Semola achieves compile-time type safety
+    </Card>
+    <Card title="Error Handling" icon="circle-exclamation" href="/concepts/error-handling">
+      Result tuples vs try-catch for cleaner code
+    </Card>
+    <Card title="Standard Schema" icon="square-check" href="/concepts/standard-schema">
+      Framework-agnostic validation with Zod, Valibot, ArkType
+    </Card>
+  </CardGroup>
+</div>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<div className="mt-20 mb-16 max-w-5xl mx-auto px-6">
+  <div className="p-8 rounded-2xl bg-gradient-to-br from-[#cb0404] to-[#e37b84] dark:from-[#1a1d27] dark:to-[#242838] border border-transparent dark:border-[#27272a]">
+    <div className="text-center">
+      <h2 className="text-2xl sm:text-3xl font-bold text-white dark:text-white mb-4">
+        Ready to build with Semola?
+      </h2>
+      <p className="text-base sm:text-lg text-white/90 dark:text-gray-300 max-w-2xl mx-auto mb-6">
+        Get started in minutes with our quickstart guide and build production-ready Bun applications.
+      </p>
+      <a
+        href="/quickstart"
+        className="inline-flex items-center px-6 py-3 rounded-full bg-white text-[#cb0404] dark:bg-[#cb0404] dark:text-white font-semibold hover:bg-gray-100 dark:hover:bg-[#a30303] transition-colors"
+      >
+        Start Building
+        <svg className="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+        </svg>
+      </a>
+    </div>
+  </div>
+</div>

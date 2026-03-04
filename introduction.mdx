@@ -1,0 +1,92 @@
+---
+title: Introduction
+description: Zero-dependency TypeScript utilities for modern Bun apps with type-safe APIs, Redis queues, pub/sub, i18n, caching, and auth
+---
+
+Semola (pronounced "seh-MOH-lah") is a batteries-included TypeScript toolkit built specifically for Bun. It provides everything you need to build production-ready applications: type-safe APIs, background job queues, real-time messaging, caching, authorization, and error handling.
+
+## Why Semola?
+
+Stop piecing together half-baked solutions from npm. Stop wrestling with type definitions that lie to you. Semola gives you everything you need with confidence: type-safe APIs that work seamlessly out of the box.
+
+<CardGroup cols={2}>
+  <Card title="Bun-first" icon="bolt">
+    Engineered specifically for Bun's performance. No Node.js baggage.
+  </Card>
+  <Card title="Zero dependencies" icon="feather">
+    No 50 dependencies to audit. Everything you need in one cohesive toolkit.
+  </Card>
+  <Card title="Type-safe" icon="shield">
+    From request validation to response serialization, TypeScript catches errors before they hit production.
+  </Card>
+  <Card title="Tree-shakeable" icon="tree">
+    Import only what you need. Your bundle stays lean.
+  </Card>
+</CardGroup>
+
+## Features
+
+Semola provides seven modular packages, each designed to solve a specific problem:
+
+| Module | Description | Import |
+| --- | --- | --- |
+| **API Framework** | Type-safe REST API with OpenAPI & Bun-native routing | `semola/api` |
+| **Queue** | Redis-backed job queue with timeouts & concurrency | `semola/queue` |
+| **PubSub** | Type-safe Redis pub/sub for real-time messaging | `semola/pubsub` |
+| **Policy** | Policy-based authorization with type-safe guards | `semola/policy` |
+| **i18n** | Compile-time validated internationalization | `semola/i18n` |
+| **Cache** | Redis cache wrapper with TTL & automatic serialization | `semola/cache` |
+| **Errors** | Result-based error handling without try/catch | `semola/errors` |
+
+## Performance
+
+Semola API is the **fastest API framework** for Bun:
+
+| Framework | Avg Req/Sec | Latency Avg (ms) | vs Semola |
+| --- | ---: | ---: | :---: |
+| **Semola** | **40,050** | **1.88** | **baseline** |
+| Elysia | 37,185 | 2.13 | 1.1x slower |
+| Hono | 34,611 | 2.31 | 1.2x slower |
+| Fastify | 26,330 | 3.70 | 1.5x slower |
+| Express | 20,031 | 5.02 | **2x slower** |
+| NestJS | 16,118 | 6.21 | 2.5x slower |
+
+<Note>
+Higher is better for req/sec, lower is better for latency.
+</Note>
+
+## What makes Semola different?
+
+### Schema validation freedom
+
+Use Zod, Valibot, ArkType, or any [Standard Schema](https://github.com/standard-schema/standard-schema) library. Your choice.
+
+### Documentation writes itself
+
+Auto-generated OpenAPI specs from your code. No more stale docs.
+
+### Error handling reimagined
+
+No more try-catch spaghetti. Clean result tuples that compose beautifully:
+
+```typescript
+const [error, data] = await mightThrow(fetch("https://api.example.com"));
+
+if (error) {
+  console.error("Request failed:", error);
+  return;
+}
+
+console.log("Success:", data);
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install Semola and get your environment ready
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Build your first API in under 5 minutes
+  </Card>
+</CardGroup>

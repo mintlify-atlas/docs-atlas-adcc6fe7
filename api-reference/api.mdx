@@ -1,0 +1,557 @@
+---
+title: "API Framework"
+description: "Complete API reference for Semola's REST API framework"
+---
+
+# API Framework
+
+A lightweight, type-safe REST API framework built on Bun's native routing with automatic validation and OpenAPI spec generation.
+
+## Requirements
+
+**Bun Runtime Required:** This API framework is built specifically for the Bun runtime and uses Bun-native APIs including `Bun.serve()`, `Bun.CookieMap`, and optimized routing.
+
+```bash
+curl -fsSL https://bun.sh/install | bash
+```
+
+## Import
+
+```typescript
+import { Api, Middleware } from "semola/api";
+```
+
+## Classes
+
+### Api
+
+The main API class for creating and managing routes.
+
+#### Constructor
+
+```typescript
+new Api<TMiddlewares extends readonly Middleware[] = readonly []>(options?: ApiOptions<TMiddlewares>)
+```
+
+<ParamField path="options" type="ApiOptions<TMiddlewares>" optional>
+  Configuration options for the API instance
+  
+  <ParamField path="options.prefix" type="string" optional>
+    URL prefix for all routes (e.g., `/api/v1`)
+  </ParamField>
+  
+  <ParamField path="options.openapi" type="OpenApiOptions" optional>
+    OpenAPI specification configuration
+    
+    <ParamField path="options.openapi.title" type="string" required>
+      API title
+    </ParamField>
+    
+    <ParamField path="options.openapi.version" type="string" required>
+      API version (e.g., `"1.0.0"`)
+    </ParamField>
+    
+    <ParamField path="options.openapi.description" type="string" optional>
+      API description
+    </ParamField>
+    
+    <ParamField path="options.openapi.servers" type="Array<{ url: string; description?: string }>" optional>
+      Server configurations
+    </ParamField>
+    
+    <ParamField path="options.openapi.securitySchemes" type="Record<string, SecurityScheme>" optional>
+      Security scheme definitions
+    </ParamField>
+  </ParamField>
+  
+  <ParamField path="options.validation" type="ValidationOptions" optional default="true">
+    Enable/disable input and output validation
+    
+    Can be:
+    - `true` - Enable all validation (default)
+    - `false` - Disable all validation
+    - `{ input?: boolean; output?: boolean }` - Granular control
+  </ParamField>
+  
+  <ParamField path="options.middlewares" type="TMiddlewares" optional>
+    Global middlewares to apply to all routes
+  </ParamField>
+</ParamField>
+
+**Example:**
+
+```typescript
+const api = new Api({
+  prefix: "/api/v1",
+  openapi: {
+    title: "My API",
+    description: "A type-safe REST API",
+    version: "1.0.0",
+  },
+  validation: {
+    input: true,
+    output: true,
+  },
+});
+```
+
+#### Methods
+
+##### defineRoute
+
+Defines a route with type-safe request/response validation.
+
+```typescript
+defineRoute<
+  TReq extends RequestSchema = RequestSchema,
+  TRes extends ResponseSchema | undefined = undefined,
+  TRouteMiddlewares extends readonly Middleware[] = readonly []
+>(config: RouteConfig<TReq, TRes, TGlobalMiddlewares, TRouteMiddlewares>): void
+```
+
+<ParamField path="config" type="RouteConfig" required>
+  Route configuration
+  
+  <ParamField path="config.path" type="string" required>
+    Route path with optional parameters (e.g., `/users/:id`)
+  </ParamField>
+  
+  <ParamField path="config.method" type="HTTPMethod" required>
+    HTTP method: `"GET"`, `"POST"`, `"PUT"`, `"PATCH"`, `"DELETE"`, `"HEAD"`, `"OPTIONS"`
+  </ParamField>
+  
+  <ParamField path="config.request" type="RequestSchema" optional>
+    Request validation schema
+    
+    <ParamField path="config.request.params" type="StandardSchemaV1" optional>
+      Path parameters schema
+    </ParamField>
+    
+    <ParamField path="config.request.body" type="StandardSchemaV1" optional>
+      Request body schema
+    </ParamField>
+    
+    <ParamField path="config.request.query" type="StandardSchemaV1" optional>
+      Query parameters schema
+    </ParamField>
+    
+    <ParamField path="config.request.headers" type="StandardSchemaV1" optional>
+      Headers schema
+    </ParamField>
+    
+    <ParamField path="config.request.cookies" type="StandardSchemaV1" optional>
+      Cookies schema
+    </ParamField>
+  </ParamField>
+  
+  <ParamField path="config.response" type="ResponseSchema" optional>
+    Response validation schema (maps status codes to schemas)
+  </ParamField>
+  
+  <ParamField path="config.middlewares" type="TRouteMiddlewares" optional>
+    Route-specific middlewares
+  </ParamField>
+  
+  <ParamField path="config.handler" type="RouteHandler<TReq, TRes, TExt>" required>
+    Route handler function
+  </ParamField>
+  
+  <ParamField path="config.summary" type="string" optional>
+    OpenAPI summary
+  </ParamField>
+  
+  <ParamField path="config.description" type="string" optional>
+    OpenAPI description
+  </ParamField>
+  
+  <ParamField path="config.operationId" type="string" optional>
+    OpenAPI operation ID
+  </ParamField>
+  
+  <ParamField path="config.tags" type="string[]" optional>
+    OpenAPI tags
+  </ParamField>
+</ParamField>
+
+**Example:**
+
+```typescript
+import { z } from "zod";
+
+api.defineRoute({
+  path: "/users/:id",
+  method: "GET",
+  summary: "Get user by ID",
+  operationId: "getUserById",
+  tags: ["Users"],
+  request: {
+    params: z.object({
+      id: z.string().uuid(),
+    }),
+  },
+  response: {
+    200: z.object({
+      id: z.string(),
+      name: z.string(),
+      email: z.string().email(),
+    }),
+    404: z.object({
+      message: z.string(),
+    }),
+  },
+  handler: async (c) => {
+    const user = await getUser(c.req.params.id);
+    
+    if (!user) {
+      return c.json(404, { message: "User not found" });
+    }
+    
+    return c.json(200, user);
+  },
+});
+```
+
+##### getOpenApiSpec
+
+Generates an OpenAPI 3.1.0 specification from defined routes.
+
+```typescript
+async getOpenApiSpec(): Promise<OpenAPISpec>
+```
+
+<ResponseField name="spec" type="object">
+  OpenAPI 3.1.0 specification object
+</ResponseField>
+
+**Example:**
+
+```typescript
+const spec = await api.getOpenApiSpec();
+console.log(JSON.stringify(spec, null, 2));
+```
+
+##### serve
+
+Starts the server on the specified port.
+
+```typescript
+serve(port: number, callback?: () => void): Bun.Server
+```
+
+<ParamField path="port" type="number" required>
+  Port number to listen on
+</ParamField>
+
+<ParamField path="callback" type="() => void" optional>
+  Callback function called when server starts
+</ParamField>
+
+<ResponseField name="server" type="Bun.Server">
+  Bun server instance
+</ResponseField>
+
+**Example:**
+
+```typescript
+api.serve(3000, () => {
+  console.log("Server running on http://localhost:3000");
+});
+```
+
+### Middleware
+
+Defines middleware that runs before route handlers.
+
+#### Constructor
+
+```typescript
+new Middleware<
+  TReq extends RequestSchema = RequestSchema,
+  TRes extends ResponseSchema | undefined = undefined,
+  TExt extends Record<string, unknown> = Record<string, unknown>
+>(options: MiddlewareOptions<TReq, TRes, TExt>)
+```
+
+<ParamField path="options" type="MiddlewareOptions<TReq, TRes, TExt>" required>
+  Middleware configuration
+  
+  <ParamField path="options.request" type="RequestSchema" optional>
+    Request validation schema for middleware
+  </ParamField>
+  
+  <ParamField path="options.response" type="ResponseSchema" optional>
+    Response schema for early returns
+  </ParamField>
+  
+  <ParamField path="options.handler" type="MiddlewareHandler<TReq, TRes, TExt>" required>
+    Middleware handler function that can return context data or a Response
+  </ParamField>
+</ParamField>
+
+**Example:**
+
+```typescript
+import { Middleware } from "semola/api";
+import { z } from "zod";
+
+const authMiddleware = new Middleware({
+  request: {
+    headers: z.object({
+      authorization: z.string(),
+    }),
+  },
+  response: {
+    401: z.object({ error: z.string() }),
+  },
+  handler: async (c) => {
+    const token = c.req.headers.authorization;
+    
+    if (!token || !token.startsWith("Bearer ")) {
+      return c.json(401, { error: "Unauthorized" });
+    }
+    
+    const user = await validateToken(token.slice(7));
+    
+    if (!user) {
+      return c.json(401, { error: "Invalid token" });
+    }
+    
+    // Return data to extend context
+    return { user };
+  },
+});
+```
+
+## Context Object
+
+The handler context object passed to route handlers and middlewares.
+
+### Properties
+
+<ResponseField name="raw" type="Request">
+  Underlying Web API Request object
+</ResponseField>
+
+<ResponseField name="req" type="object">
+  Validated request data
+  
+  <ResponseField name="req.body" type="InferOutput<TReq['body']>">
+    Validated request body
+  </ResponseField>
+  
+  <ResponseField name="req.params" type="InferOutput<TReq['params']>">
+    Validated path parameters
+  </ResponseField>
+  
+  <ResponseField name="req.query" type="InferOutput<TReq['query']>">
+    Validated query parameters
+  </ResponseField>
+  
+  <ResponseField name="req.headers" type="InferOutput<TReq['headers']>">
+    Validated headers
+  </ResponseField>
+  
+  <ResponseField name="req.cookies" type="InferOutput<TReq['cookies']>">
+    Validated cookies
+  </ResponseField>
+</ResponseField>
+
+### Methods
+
+<ResponseField name="json" type="<S extends number>(status: S, data: unknown) => Response">
+  Returns a JSON response with validation (if output validation enabled)
+</ResponseField>
+
+<ResponseField name="text" type="(status: number, text: string) => Response">
+  Returns a plain text response
+</ResponseField>
+
+<ResponseField name="html" type="(status: number, html: string) => Response">
+  Returns an HTML response
+</ResponseField>
+
+<ResponseField name="redirect" type="(status: number, url: string) => Response">
+  Returns an HTTP redirect response
+</ResponseField>
+
+<ResponseField name="get" type="<K extends keyof TExt>(key: K) => TExt[K]">
+  Gets data from middleware context
+</ResponseField>
+
+## Type Definitions
+
+### RequestSchema
+
+```typescript
+type RequestSchema = {
+  params?: StandardSchemaV1;
+  body?: StandardSchemaV1;
+  query?: StandardSchemaV1;
+  headers?: StandardSchemaV1;
+  cookies?: StandardSchemaV1;
+};
+```
+
+### ResponseSchema
+
+```typescript
+type ResponseSchema = {
+  [status: number]: StandardSchemaV1;
+};
+```
+
+### ValidationOptions
+
+```typescript
+type ValidationOptions =
+  | boolean
+  | {
+      input?: boolean;
+      output?: boolean;
+    };
+```
+
+### SecurityScheme
+
+```typescript
+type SecuritySchemeApiKey = {
+  type: "apiKey";
+  name: string;
+  in: "query" | "header" | "cookie";
+  description?: string;
+};
+
+type SecuritySchemeHttp = {
+  type: "http";
+  scheme: string;
+  bearerFormat?: string;
+  description?: string;
+};
+
+type SecuritySchemeOAuth2 = {
+  type: "oauth2";
+  flows: {
+    implicit?: SecuritySchemeOAuth2Flow;
+    password?: SecuritySchemeOAuth2Flow;
+    clientCredentials?: SecuritySchemeOAuth2Flow;
+    authorizationCode?: SecuritySchemeOAuth2Flow;
+  };
+  description?: string;
+};
+
+type SecuritySchemeOpenIdConnect = {
+  type: "openIdConnect";
+  openIdConnectUrl: string;
+  description?: string;
+};
+
+type SecurityScheme =
+  | SecuritySchemeApiKey
+  | SecuritySchemeHttp
+  | SecuritySchemeOAuth2
+  | SecuritySchemeOpenIdConnect;
+```
+
+## Usage Examples
+
+### Basic API with Validation
+
+```typescript
+import { z } from "zod";
+import { Api } from "semola/api";
+
+const api = new Api({
+  prefix: "/api/v1",
+  openapi: {
+    title: "User API",
+    version: "1.0.0",
+  },
+});
+
+api.defineRoute({
+  path: "/users",
+  method: "POST",
+  request: {
+    body: z.object({
+      name: z.string().min(1),
+      email: z.string().email(),
+    }),
+  },
+  response: {
+    201: z.object({
+      id: z.string().uuid(),
+      name: z.string(),
+      email: z.string().email(),
+    }),
+  },
+  handler: async (c) => {
+    const user = await createUser(c.req.body);
+    return c.json(201, user);
+  },
+});
+
+api.serve(3000);
+```
+
+### With Global Middleware
+
+```typescript
+import { Api, Middleware } from "semola/api";
+
+const loggingMiddleware = new Middleware({
+  handler: async (c) => {
+    const start = Date.now();
+    console.log(`${c.raw.method} ${c.raw.url}`);
+    return { requestStartTime: start };
+  },
+});
+
+const api = new Api({
+  middlewares: [loggingMiddleware] as const,
+});
+
+api.defineRoute({
+  path: "/users",
+  method: "GET",
+  handler: async (c) => {
+    const startTime = c.get("requestStartTime");
+    const users = await getUsers();
+    console.log(`Request took ${Date.now() - startTime}ms`);
+    return c.json(200, users);
+  },
+});
+```
+
+### Schema Reuse with OpenAPI
+
+```typescript
+import { z } from "zod";
+
+// Define reusable schemas with IDs
+const UserSchema = z
+  .object({
+    id: z.string().uuid(),
+    name: z.string(),
+    email: z.string().email(),
+  })
+  .meta({ id: "User" });
+
+const ErrorSchema = z
+  .object({
+    message: z.string(),
+  })
+  .meta({ id: "ErrorResponse" });
+
+// Use across routes
+api.defineRoute({
+  path: "/users/:id",
+  method: "GET",
+  response: { 200: UserSchema, 404: ErrorSchema },
+  handler: async (c) => {
+    // ...
+  },
+});
+
+// UserSchema and ErrorSchema defined once in components.schemas
+const spec = await api.getOpenApiSpec();
+```

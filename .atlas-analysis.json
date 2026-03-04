@@ -1,0 +1,85 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Semola",
+  "projectDescription": "Zero-dependency TypeScript utilities for modern Bun apps with type-safe APIs, Redis queues, pub/sub, i18n, caching and auth policies",
+  "theme": "aspen",
+  "primaryColor": "#cb0404",
+  "lightColor": "#f3d2d2",
+  "darkColor": "#e37b84",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "installation", "quickstart"]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/zero-dependencies",
+              "concepts/type-safety",
+              "concepts/error-handling",
+              "concepts/standard-schema"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/building-apis",
+              "guides/background-jobs",
+              "guides/caching-strategies",
+              "guides/authorization",
+              "guides/internationalization"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Modules",
+            "pages": [
+              "api-reference/api",
+              "api-reference/queue",
+              "api-reference/pubsub",
+              "api-reference/cache",
+              "api-reference/i18n",
+              "api-reference/policy",
+              "api-reference/errors"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "api-reference/middlewares",
+              "api-reference/openapi",
+              "api-reference/validation"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Type-safe REST API framework with automatic OpenAPI spec generation",
+    "Redis-backed job queue with retries, timeouts, and concurrency control",
+    "Type-safe pub/sub messaging for real-time communication",
+    "Policy-based authorization with conditional logic",
+    "Compile-time validated internationalization (i18n)",
+    "Redis cache wrapper with TTL and automatic serialization",
+    "Result-based error handling without try-catch"
+  ],
+  "publicApiSurface": [
+    "Api - Type-safe REST API framework",
+    "Queue - Redis-backed job queue",
+    "PubSub - Type-safe pub/sub messaging",
+    "Cache - Redis cache with TTL",
+    "I18n - Type-safe internationalization",
+    "Policy - Authorization system",
+    "ok/err/mightThrow/mightThrowSync - Error handling utilities",
+    "Middleware - Request/response middleware system"
+  ]
+}
